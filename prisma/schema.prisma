@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  TELECALLER
+}
+
+enum LeadStatus {
+  NEW
+  FOLLOW_UP
+  INTERESTED
+  SITE_VISIT
+  CLOSED
+  NOT_INTERESTED
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(120)
+  email        String    @unique @db.VarChar(191)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  role         UserRole  @default(TELECALLER)
+  phone        String?   @db.VarChar(30)
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  assignedLeads Lead[]    @relation("AssignedLeads")
+  callLogs      CallLog[] @relation("AgentCallLogs")
+
+  @@map("users")
+}
+
+model Lead {
+  id               Int        @id @default(autoincrement())
+  leadCode         String     @unique @map("lead_code") @db.VarChar(40)
+  name             String     @db.VarChar(150)
+  phone            String     @db.VarChar(40)
+  email            String?    @db.VarChar(191)
+  propertyInterest String     @default("Residential Inquiry") @map("property_interest") @db.VarChar(191)
+  budget           String     @default("Not Specified") @db.VarChar(80)
+  location         String     @default("General") @db.VarChar(150)
+  source           String     @default("CSV Import") @db.VarChar(80)
+  extraData        Json?      @map("extra_data")
+  status           LeadStatus @default(NEW)
+  assignedToId     Int?       @map("assigned_to_id")
+  nextFollowUp     DateTime?  @map("next_follow_up")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  assignedTo User?     @relation("AssignedLeads", fields: [assignedToId], references: [id], onDelete: SetNull)
+  callLogs   CallLog[]
+
+  @@index([status])
+  @@index([assignedToId])
+  @@index([nextFollowUp])
+  @@map("leads")
+}
+
+model CallLog {
+  id            Int        @id @default(autoincrement())
+  leadId        Int        @map("lead_id")
+  agentId       Int?       @map("agent_id")
+  agentName     String     @map("agent_name") @db.VarChar(120)
+  statusAfter   LeadStatus @map("status_after")
+  callType      String     @default("MANUAL") @map("call_type") @db.VarChar(20)
+  phoneNumber   String?    @map("phone_number") @db.VarChar(40)
+  deviceCallId  String?    @unique @map("device_call_id") @db.VarChar(80)
+  recordingPath String?    @map("recording_path") @db.VarChar(255)
+  recordingMime String?    @map("recording_mime") @db.VarChar(80)
+  duration      String     @default("01:00") @db.VarChar(20)
+  note          String     @db.Text
+  calledAt      DateTime   @default(now()) @map("called_at")
+
+  lead  Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  agent User? @relation("AgentCallLogs", fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([agentId])
+  @@index([calledAt])
+  @@map("call_logs")
+}
+
+model AppSetting {
+  settingKey   String   @id @map("setting_key") @db.VarChar(80)
+  settingValue String   @map("setting_value") @db.Text
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
