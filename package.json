@@ -4,8 +4,13 @@
   "description": "LMR Property Developers CRM Backend (Node.js + Express + Prisma + MySQL)",
   "main": "src/server.js",
   "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "dev": "node --watch src/server.js",
+    "build": "prisma generate",
+    "postinstall": "prisma generate",
     "start": "node src/server.js",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
@@ -18,9 +23,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^1.4.5-lts.2"
-  },
-  "devDependencies": {
+    "multer": "^1.4.5-lts.2",
     "prisma": "^6.6.0"
   }
 }

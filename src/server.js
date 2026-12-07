@@ -22,6 +22,14 @@ app.use(
 );
 app.use(express.json({ limit: '5mb' }));
 
+app.get('/', (req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'LMR Property Developers CRM API',
+    health: '/api/health',
+  });
+});
+
 app.get('/api/health', async (req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -110,8 +118,13 @@ async function ensureSchemaColumns() {
   }
 }
 
-ensureSchemaColumns().finally(() => {
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`LMR Property Developers CRM Backend running on http://0.0.0.0:${PORT}`);
-  });
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`LMR Property Developers CRM Backend running on http://0.0.0.0:${PORT}`);
+  if (!process.env.DATABASE_URL) {
+    console.error('WARNING: DATABASE_URL environment variable is not set!');
+  }
+  if (!process.env.JWT_SECRET) {
+    console.error('WARNING: JWT_SECRET environment variable is not set!');
+  }
+  ensureSchemaColumns();
 });
